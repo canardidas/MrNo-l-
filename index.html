@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendrier de l'Avent Magique</title>
+    <style>
+        html,body{margin:0;padding:0;font-family:Arial, sans-serif;min-height:100vh;background:linear-gradient(to bottom,#020617,#001219,#012a4a,#01497c);background-repeat:no-repeat;background-size:cover;background-attachment:fixed;color:white;overflow-x:hidden;}
+        nav{display:flex;justify-content:center;gap:15px;background:#222;padding:10px;position:sticky;top:0;z-index:20;}
+        nav button{padding:8px 15px;font-size:16px;border:none;border-radius:5px;background:#f39c12;color:white;cursor:pointer;}
+        nav button:hover{background:#e67e22;}
+        h1{text-align:center;margin:20px 0;font-size:2.5em;text-shadow:0 0 10px #fff;position:relative;z-index:3;}
+        section{display:none;padding:20px;min-height:70vh;position:relative;z-index:3;}
+        .active{display:block;}
+        .calendrier{display:grid;grid-template-columns:repeat(6,100px);gap:15px;justify-content:center;}
+        .case-wrapper{width:100px;height:100px;perspective:600px;}
+        .case{width:100%;height:100%;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 0 10px #fff;position:relative;transform-style:preserve-3d;transition:transform 0.7s ease,box-shadow 0.3s;}
+        .case:hover:not(.bloquee):not(.ouverte){transform:scale(1.08);box-shadow:0 0 20px #fff;}
+        .case-front,.case-back{position:absolute;width:100%;height:100%;border-radius:10px;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;font-size:24px;}
+        .case-front{background:#c0392b;}
+        .case-back{background:#27ae60;transform:rotateY(180deg);font-size:32px;}
+        .ouverte{transform:rotateY(180deg) !important;box-shadow:0 0 15px #2ecc71;}
+        .ouverte:hover{transform:rotateY(180deg) !important;}
+        .bloquee .case-front{background:#555;}
+        .bloquee{cursor:not-allowed;}
+        .message{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:3em;background:rgba(0,0,0,0.7);padding:30px;border-radius:15px;text-align:center;display:none;z-index:30;}
+        .admin input{padding:8px;font-size:16px;border-radius:5px;border:none;}
+        .admin button{padding:8px 12px;font-size:16px;border-radius:5px;border:none;background:#f39c12;color:#fff;cursor:pointer;margin-left:5px;}
+        .sage input{padding:8px;font-size:16px;border-radius:5px;border:none;}
+        .sage button{padding:8px 12px;font-size:16px;border-radius:5px;border:none;background:#f39c12;color:#fff;cursor:pointer;margin-left:5px;margin-top:10px;}
+        .sageMessage{font-size:1.8em;text-align:center;margin-top:20px;}
+        .lune{position:absolute;top:50px;right:50px;width:120px;height:120px;background:#fdf4a0;border-radius:50%;box-shadow:0 0 30px #fff;z-index:1;}
+        .snowflake{position:fixed;top:-10px;color:white;font-size:1em;user-select:none;pointer-events:none;animation:fall linear infinite;}
+        @keyframes fall{0%{transform:translateY(0) rotate(0deg);}100%{transform:translateY(110vh) rotate(360deg);}}
+
+
+        
+/* ============================================================
+   MINI-JEUX
+   ============================================================ */
+
+/* ÉTOILES FILANTES */
+        .etoile{position:fixed;pointer-events:none;z-index:10;animation:etoileFile linear forwards;}
+        @keyframes etoileFile{
+            0%{opacity:0;}
+            10%{opacity:1;}
+            85%{opacity:1;}
+            100%{opacity:0;}
+        }
+
+        /* BLIZZARD - neige rapide et inclinée */
+        .blizzard{position:fixed;top:-10px;color:white;font-size:0.7em;user-select:none;pointer-events:none;animation:blizzardFall linear infinite;z-index:2;opacity:0.6;}
+        @keyframes blizzardFall{
+            0%{transform:translate(0,0) rotate(0deg);}
+            100%{transform:translate(-80px,110vh) rotate(720deg);}
+        }
+
+        /* ANIMATION OUVERTURE CASE */
+        @keyframes caseOpen{
+            0%{transform:scale(1);}
+            30%{transform:scale(1.3) rotate(-5deg);}
+            60%{transform:scale(0.9) rotate(3deg);}
+            100%{transform:scale(1) rotate(0deg);}
+        }
+        .case-opening{animation:caseOpen 0.6s ease forwards;}
+
+        /* PARTICULES CONFETTIS */
+        .confetti{position:fixed;pointer-events:none;z-index:50;font-size:1.5em;animation:confettiFall linear forwards;}
+        @keyframes confettiFall{
+            0%{opacity:1;transform:translateY(0) rotate(0deg);}
+            100%{opacity:0;transform:translateY(200px) rotate(720deg);}
+        }
+
+
+
+        /* CIEL ÉTOILÉ */
+        .star-bg{position:fixed;pointer-events:none;border-radius:50%;background:white;z-index:0;animation:twinkle ease-in-out infinite;}
+        @keyframes twinkle{
+            0%,100%{opacity:0.2;transform:scale(1);}
+            50%{opacity:1;transform:scale(1.4);}
+        }
+
+        /* GROS NUAGES LENTS */
+        .gros-nuage{position:fixed;pointer-events:none;user-select:none;animation:grosNuageTraverse linear infinite;z-index:3;}
+        .gros-nuage svg{opacity:0.25;filter:blur(8px);}
+        @keyframes grosNuageTraverse{
+            0%{transform:translateX(-700px);}
+            100%{transform:translateX(110vw);}
+        }
+        /* PÈRE NOËL */
+        .santa{position:fixed;pointer-events:none;z-index:5;animation:santaFly linear infinite;}
+        @keyframes santaFly{
+            0%{transform:translateX(calc(100vw + 300px)) scaleX(-1);}
+            100%{transform:translateX(-300px) scaleX(-1);}
+        }
+        /* MONTAGNES */
+        .montagnes{position:fixed;bottom:0;left:0;width:100%;pointer-events:none;z-index:0;}
+        .nuage{position:fixed;pointer-events:none;user-select:none;animation:traverser linear infinite;z-index:2;}
+        .nuage svg{opacity:0.18;filter:blur(3px);}
+        @keyframes traverser{0%{transform:translateX(-400px);}100%{transform:translateX(110vw);}}
+
+        /* MESSAGE ARC-EN-CIEL */
+        .message-rainbow{
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            font-size:2.5em;
+            padding:30px 40px;
+            border-radius:15px;
+            text-align:center;
+            display:none;
+            z-index:100;
+            font-weight:bold;
+            animation:rainbowBg 0.8s linear infinite;
+            color:#111;
+            text-shadow:1px 1px 3px rgba(255,255,255,0.6);
+            min-width:300px;
+            max-width:80vw;
+        }
+        @keyframes rainbowBg{
+            0%{background:red;}
+            16%{background:orange;}
+            32%{background:yellow;}
+            48%{background:#00cc44;}
+            64%{background:#3399ff;}
+            80%{background:#8800ff;}
+            100%{background:red;}
+        }
+
+        /* TROLLS */
+        .cursor-crazy { cursor: none !important; }
+        .page-flip { animation: flipPage 5s ease forwards; transform-origin: center; }
+        @keyframes flipPage {
+            0%   { transform: rotate(0deg); }
+            20%  { transform: rotate(180deg); }
+            80%  { transform: rotate(180deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* ZOOM */
+        @keyframes zoomInOut {
+            0%,100%{ transform: scale(1); }
+            25%    { transform: scale(1.4); }
+            75%    { transform: scale(0.7); }
+        }
+        .page-zoom { animation: zoomInOut 1s ease-in-out 4; transform-origin: center; }
+
+        /* BLIZZARD INTENSE */
+        .mega-flake { position:fixed; pointer-events:none; z-index:200; color:white; animation:megaFall linear forwards; }
+        @keyframes megaFall {
+            0%  { opacity:1; transform:translate(0,0) rotate(0deg); }
+            100%{ opacity:0; transform:translate(-60px, 105vh) rotate(720deg); }
+        }
+
+        /* DINO GAME */
+        #dinoOverlay {
+            display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.85); z-index:500;
+            flex-direction:column; align-items:center; justify-content:center;
+        }
+        #dinoOverlay.active { display:flex; }
+        #dinoCanvas { background:#f7f7f7; border-radius:8px; }
+        #dinoClose { margin-top:12px; padding:8px 24px; background:#c0392b; color:white; border:none; border-radius:8px; font-size:1em; cursor:pointer; }
+
+        /* PIANO OVERLAY */
+        #pianoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #pianoOverlay.active{display:flex;}
+        .piano-title{color:#fde68a;font-size:1.8em;margin-bottom:20px;font-weight:bold;}
+        .piano-keys{display:flex;gap:4px;margin-bottom:20px;}
+        .pkey{width:52px;height:140px;border-radius:0 0 8px 8px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:0.75em;font-weight:bold;user-select:none;transition:filter 0.1s;}
+        .pkey.white{background:white;color:#333;border:2px solid #999;}
+        .pkey.black{background:#222;color:white;width:34px;height:90px;margin:0 -17px;z-index:2;border:2px solid #000;}
+        .pkey:active,.pkey.pressed{filter:brightness(0.7);}
+        .piano-hint{color:#aaa;font-size:0.9em;margin-bottom:10px;}
+        #pianoClose{padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+
+        /* IPHONE OVERLAY */
+        #iphoneOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #iphoneOverlay.active{display:flex;}
+        .iphone-box{background:white;color:#333;border-radius:20px;padding:40px;text-align:center;max-width:400px;box-shadow:0 0 40px #fff3;}
+        .iphone-box h2{font-size:2em;color:#c0392b;margin:0 0 10px;}
+        .iphone-box p{font-size:1.1em;margin:10px 0;}
+        .iphone-box .claim-btn{padding:14px 30px;background:#27ae60;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-box .refuse-btn{padding:14px 30px;background:#e74c3c;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-reveal{display:none;font-size:2em;margin-top:20px;}
+
+        /* WHERE'S WALDO OVERLAY */
+        #waldoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,10,0.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #waldoOverlay.active{display:flex;}
+        .waldo-title{color:#fde68a;font-size:1.6em;margin-bottom:10px;font-weight:bold;}
+        .waldo-subtitle{color:#aaa;font-size:1em;margin-bottom:15px;}
+        #waldoField{position:relative;width:700px;height:420px;background:linear-gradient(#012a4a,#020617);border-radius:12px;border:2px solid #f39c12;overflow:hidden;cursor:crosshair;}
+        #waldoClose{margin-top:14px;padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+        .waldo-decoy{position:absolute;font-size:28px;pointer-events:none;user-select:none;}
+        #waldoSanta{position:absolute;font-size:22px;cursor:pointer;user-select:none;transition:filter 0.2s;filter:brightness(0.4) blur(1px);}
+        #waldoSanta:hover{filter:brightness(1) blur(0);}
+        #waldoTimer{color:#7dd3fc;font-size:1.1em;margin-bottom:8px;}
+        #waldoWin{display:none;color:#fde68a;font-size:2em;text-align:center;margin-top:10px;}
+
+        /* ÉCRAN FISSURÉ */
+        #crackOverlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:400;display:none;}
+        #crackOverlay.active{display:block;}
+        #crackOverlay svg{width:100%;height:100%;}
+        @keyframes crackAppear{0%{opacity:0;}100%{opacity:1;}}
+        .crack-line{animation:crackAppear 0.3s ease forwards;}
+    </style>
+</head>
+<body>
+
+<nav>
+    <button onclick="showSection('calSection')">Calendrier</button>
+    <button onclick="showSection('adminSection')">Admin</button>
+    <button onclick="showSection('sageSection')">Ai-je été sage ?</button>
+</nav>
+
+<h1>🎄 Calendrier de l'Avent Magique 🎄</h1>
+
+<section id="calSection" class="active">
+    <div class="calendrier" id="calendrier"></div>
+</section>
+
+<section id="adminSection" class="admin">
+    <h2>Codes admin à attraper les tous !</h2>
+    <p>Codes restants : <span id="codesRestants"></span></p>
+    <input type="text" id="adminCode" placeholder="Code admin">
+    <button onclick="checkAdmin()">Valider</button>
+    <button onclick="resetAll()">Reset</button>
+    <h3>Codes corrects :</h3>
+    <ul id="adminList"></ul>
+    <h3>Codes incorrects :</h3>
+    <ul id="wrongList"></ul>
+</section>
+
+<section id="sageSection" class="sage">
+    <input type="text" id="sageNom" placeholder="Entrez votre nom">
+    <button onclick="checkSage()">Vérifier si j'ai été sage</button>
+    <div class="sageMessage" id="sageMessage">Ai-je été sage ? 🤔</div>
+</section>
+
+<div class="message" id="messageBox"></div>
+
+<!-- ÉCRAN FISSURÉ -->
+<div id="crackOverlay">
+    <svg viewBox="0 0 1000 700" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Impact principal -->
+        <circle cx="420" cy="280" r="18" fill="none" stroke="white" stroke-width="3" opacity="0.9" class="crack-line" style="animation-delay:0s"/>
+        <!-- Fissures principales -->
+        <polyline points="420,280 380,220 350,180 310,140" stroke="white" stroke-width="2.5" fill="none" opacity="0.9" class="crack-line" style="animation-delay:0.05s"/>
+        <polyline points="420,280 460,200 490,150 520,90" stroke="white" stroke-width="2" fill="none" opacity="0.85" class="crack-line" style="animation-delay:0.08s"/>
+        <polyline points="420,280 500,310 570,350 640,400 700,470" stroke="white" stroke-width="2.5" fill="none" opacity="0.9" class="crack-line" style="animation-delay:0.1s"/>
+        <polyline points="420,280 360,330 290,390 220,460 160,530" stroke="white" stroke-width="2" fill="none" opacity="0.85" class="crack-line" style="animation-delay:0.12s"/>
+        <polyline points="420,280 440,360 450,440 460,530 465,620" stroke="white" stroke-width="2" fill="none" opacity="0.8" class="crack-line" style="animation-delay:0.15s"/>
+        <polyline points="420,280 340,270 260,255 170,240 80,230" stroke="white" stroke-width="1.8" fill="none" opacity="0.8" class="crack-line" style="animation-delay:0.18s"/>
+        <polyline points="420,280 490,250 570,220 660,190 760,160" stroke="white" stroke-width="1.8" fill="none" opacity="0.8" class="crack-line" style="animation-delay:0.2s"/>
+        <!-- Fissures secondaires -->
+        <polyline points="380,220 340,200 300,210 260,190" stroke="white" stroke-width="1.2" fill="none" opacity="0.6" class="crack-line" style="animation-delay:0.25s"/>
+        <polyline points="460,200 480,170 510,180 540,160" stroke="white" stroke-width="1.2" fill="none" opacity="0.6" class="crack-line" style="animation-delay:0.28s"/>
+        <polyline points="500,310 520,340 510,370 530,400" stroke="white" stroke-width="1.2" fill="none" opacity="0.6" class="crack-line" style="animation-delay:0.3s"/>
+        <polyline points="360,330 330,350 310,340 280,360" stroke="white" stroke-width="1.2" fill="none" opacity="0.6" class="crack-line" style="animation-delay:0.32s"/>
+        <polyline points="340,270 320,240 290,250 270,220" stroke="white" stroke-width="1" fill="none" opacity="0.5" class="crack-line" style="animation-delay:0.35s"/>
+        <polyline points="490,250 510,230 540,240 560,210" stroke="white" stroke-width="1" fill="none" opacity="0.5" class="crack-line" style="animation-delay:0.38s"/>
+        <!-- Éclats autour de l'impact -->
+        <polyline points="420,262 415,245 425,240" stroke="white" stroke-width="1" fill="none" opacity="0.7" class="crack-line" style="animation-delay:0.4s"/>
+        <polyline points="438,275 455,268 458,278" stroke="white" stroke-width="1" fill="none" opacity="0.7" class="crack-line" style="animation-delay:0.42s"/>
+        <polyline points="402,275 385,270 383,280" stroke="white" stroke-width="1" fill="none" opacity="0.7" class="crack-line" style="animation-delay:0.44s"/>
+        <!-- Effet verre brisé (zone sombre autour impact) -->
+        <circle cx="420" cy="280" r="60" fill="rgba(0,0,0,0.15)" class="crack-line" style="animation-delay:0s"/>
+    </svg>
+</div>
+
+<!-- PIANO OVERLAY -->
+<div id="pianoOverlay">
+    <div class="piano-title">🎹 Piano de Noël</div>
+    <div class="piano-hint">Clique sur les touches ou utilise les touches clavier !</div>
+    <div class="piano-keys" id="pianoKeys"></div>
+    <button id="pianoClose" onclick="closePiano()">❌ Fermer</button>
+</div>
+
+<!-- IPHONE OVERLAY -->
+<div id="iphoneOverlay">
+    <div class="iphone-box">
+        <h2>🏆 FÉLICITATIONS !</h2>
+        <p style="font-size:3em">📱</p>
+        <p><strong>Vous avez été sélectionné pour recevoir un iPhone 16 Pro GRATUIT !</strong></p>
+        <p style="color:#888;font-size:0.9em">Offre valable dans les 60 secondes. Ne fermez pas cette page !</p>
+        <div>
+            <button class="claim-btn" onclick="claimIphone()">✅ RÉCLAMER MON CADEAU</button>
+            <button class="refuse-btn" onclick="refuseIphone()">❌ Non merci</button>
+        </div>
+        <div class="iphone-reveal" id="iphoneReveal">😂 T'AS CRU !!! C'est Noël pas Apple Store !</div>
+    </div>
+</div>
+
+<!-- WHERE'S WALDO OVERLAY -->
+<div id="waldoOverlay">
+    <div class="waldo-title">🕵️ Trouve le Père Noël caché !</div>
+    <div id="waldoTimer">⏱ 0s</div>
+    <div class="waldo-subtitle">Il se cache parmi les émojis... clique dessus !</div>
+    <div id="waldoField"></div>
+    <div id="waldoWin"></div>
+    <button id="waldoClose" onclick="closeWaldo()">❌ Fermer</button>
+</div>
+
+<!-- DINO GAME OVERLAY -->
+<div id="dinoOverlay">
+    <canvas id="dinoCanvas" width="700" height="200"></canvas>
+    <button id="dinoClose" onclick="closeDino()">❌ Fermer</button>
+</div>
+<div class="message-rainbow" id="rainbowBox"></div>
+<div class="lune"></div>
+
+<!-- Père Noël dans son traîneau -->
+<div class="santa" id="santa" style="top:12vh; animation-duration:35s; opacity:0.85;">
+    <svg width="220" height="70" viewBox="0 0 220 70" xmlns="http://www.w3.org/2000/svg">
+        <!-- Rennes (silhouettes simples) -->
+        <g fill="#8B4513" opacity="0.9">
+            <!-- renne 1 -->
+            <ellipse cx="18" cy="42" rx="10" ry="5"/>
+            <line x1="18" y1="37" x2="18" y2="28" stroke="#8B4513" stroke-width="2"/>
+            <line x1="18" y1="28" x2="12" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="18" y1="28" x2="24" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="12" y1="20" x2="9" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <line x1="12" y1="20" x2="14" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <circle cx="18" cy="28" r="4" fill="#8B4513"/>
+            <!-- renne 2 -->
+            <ellipse cx="42" cy="42" rx="10" ry="5"/>
+            <line x1="42" y1="37" x2="42" y2="28" stroke="#8B4513" stroke-width="2"/>
+            <line x1="42" y1="28" x2="36" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="42" y1="28" x2="48" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="36" y1="20" x2="33" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <line x1="36" y1="20" x2="38" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <circle cx="42" cy="28" r="4" fill="#8B4513"/>
+            <!-- renne 3 -->
+            <ellipse cx="66" cy="42" rx="10" ry="5"/>
+            <line x1="66" y1="37" x2="66" y2="28" stroke="#8B4513" stroke-width="2"/>
+            <line x1="66" y1="28" x2="60" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="66" y1="28" x2="72" y2="20" stroke="#8B4513" stroke-width="2"/>
+            <line x1="60" y1="20" x2="57" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <line x1="60" y1="20" x2="62" y2="15" stroke="#8B4513" stroke-width="1.5"/>
+            <circle cx="66" cy="28" r="4" fill="#8B4513"/>
+        </g>
+        <!-- Fils du traîneau -->
+        <line x1="28" y1="42" x2="110" y2="48" stroke="#8B4513" stroke-width="1" opacity="0.7"/>
+        <line x1="52" y1="42" x2="110" y2="48" stroke="#8B4513" stroke-width="1" opacity="0.7"/>
+        <line x1="76" y1="42" x2="110" y2="48" stroke="#8B4513" stroke-width="1" opacity="0.7"/>
+        <!-- Traîneau -->
+        <path d="M100,55 Q110,35 130,33 L175,33 Q185,33 188,42 L190,55 Q170,62 120,62 Z" fill="#c0392b"/>
+        <path d="M105,55 Q115,38 133,36 L172,36 Q180,36 183,43 L185,55" fill="#e74c3c"/>
+        <!-- Patins du traîneau -->
+        <path d="M105,60 Q130,68 190,60" stroke="#888" stroke-width="3" fill="none"/>
+        <path d="M108,63 Q133,70 188,63" stroke="#666" stroke-width="2" fill="none"/>
+        <!-- Sac cadeaux -->
+        <ellipse cx="148" cy="30" rx="15" ry="18" fill="#8B4513"/>
+        <ellipse cx="148" cy="16" rx="10" ry="6" fill="#6B3410"/>
+        <!-- Père Noël -->
+        <!-- Corps -->
+        <rect x="158" y="34" width="18" height="20" rx="4" fill="#c0392b"/>
+        <!-- Ceinture -->
+        <rect x="158" y="46" width="18" height="4" fill="#2c2c2c"/>
+        <rect x="164" y="44" width="6" height="8" rx="1" fill="#f39c12"/>
+        <!-- Tête -->
+        <circle cx="167" cy="28" r="9" fill="#FDBCB4"/>
+        <!-- Bonnet -->
+        <path d="M158,26 Q162,10 167,8 Q172,10 176,26 Z" fill="#c0392b"/>
+        <rect x="157" y="24" width="20" height="4" rx="2" fill="white"/>
+        <circle cx="168" cy="8" r="2.5" fill="white"/>
+        <!-- Barbe -->
+        <path d="M159,30 Q163,38 167,36 Q171,38 175,30" fill="white"/>
+        <!-- Bras tenant les rênes -->
+        <line x1="158" y1="40" x2="148" y2="46" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+</div>
+
+
+<!-- Montagnes arrière-plan -->
+<svg class="montagnes" viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Montagnes lointaines (plus claires, derrière) -->
+    <polygon points="0,320 120,180 240,260 360,140 480,220 600,100 720,200 840,120 960,210 1080,130 1200,200 1320,150 1440,220 1440,320" fill="#01305a" opacity="0.7"/>
+    <!-- Montagnes enneigées (devant) -->
+    <polygon points="0,320 180,200 260,240 380,110 460,160 560,60 650,130 760,80 860,150 960,70 1060,140 1160,90 1280,160 1380,200 1440,180 1440,320" fill="#012a4a" opacity="0.9"/>
+    <!-- Neige sur les sommets -->
+    <polygon points="380,110 400,130 420,115 440,135 460,160 380,110" fill="white" opacity="0.6"/>
+    <polygon points="560,60 580,90 600,75 620,95 650,130 560,60" fill="white" opacity="0.6"/>
+    <polygon points="760,80 778,105 796,88 816,108 860,150 760,80" fill="white" opacity="0.6"/>
+    <polygon points="960,70 978,98 996,82 1016,105 1060,140 960,70" fill="white" opacity="0.6"/>
+    <polygon points="1160,90 1178,115 1196,100 1216,118 1280,160 1160,90" fill="white" opacity="0.6"/>
+    <!-- Montagne au premier plan (sombre, bas) -->
+    <polygon points="0,320 200,260 400,290 600,240 800,280 1000,230 1200,270 1440,250 1440,320" fill="#011a2e" opacity="1"/>
+    <!-- Sapins silhouettes -->
+    <polygon points="50,320 60,285 70,320" fill="#010d1a"/>
+    <polygon points="100,320 112,278 124,320" fill="#010d1a"/>
+    <polygon points="160,320 170,290 180,320" fill="#010d1a"/>
+    <polygon points="1260,320 1272,282 1284,320" fill="#010d1a"/>
+    <polygon points="1310,320 1320,288 1330,320" fill="#010d1a"/>
+    <polygon points="1370,320 1382,275 1394,320" fill="#010d1a"/>
+    <polygon points="1410,320 1420,292 1430,320" fill="#010d1a"/>
+</svg>
+
+
+<script>
+let messages=["🍪 Recette de biscuits de Noël !","🎅 Le Père Noël arrive bientôt !","🎁 Une surprise t'attend !","❄️ Il neige au Pôle Nord !","🎄 Décore ton sapin aujourd'hui !","☕ Bois un chocolat chaud !","🎶 Écoute une musique de Noël !","🦌 Les rennes se préparent !","🍬 Mange un bonbon !","🎁 Pense à tes cadeaux !","⭐ Regarde les étoiles !","🎅 Ho Ho Ho !","🥊 Attention... quelque chose arrive !","🎁 Une surprise magique !","🍫 Mange un chocolat !","❄️ Fais un bonhomme de neige !","🎶 Chante un chant de Noël !","🦌 Les rennes volent !","🎅 Prépare les biscuits du Père Noël !","🎄 Décore ta maison !","⭐ Une étoile brille pour toi !","🎁 Encore quelques jours !","❄️ Presque Noël !","🎅 Joyeux Noël !"];
+let calendrier=document.getElementById("calendrier");
+let today=new Date().getDate();
+let messageBox=document.getElementById("messageBox");
+
+
+
+
+function openGoatPage() {
+    const newWin = window.open("", "_blank");
+    newWin.document.write(`
+        <html>
+        <head>
+            <title>Le GOAT</title>
+            <style>
+                body {
+                    margin: 0;
+                    height: 100vh;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    animation: rainbow 2s infinite linear;
+                    font-family: 'Arial Black', sans-serif;
+                    overflow: hidden;
+                }
+                h1 {
+                    font-size: 80px;
+                    color: black;
+                    text-align: center;
+                    text-transform: uppercase;
+                }
+                @keyframes rainbow {
+                    0% { background: red; }
+                    14% { background: orange; }
+                    28% { background: yellow; }
+                    42% { background: green; }
+                    56% { background: blue; }
+                    70% { background: indigo; }
+                    84% { background: violet; }
+                    100% { background: red; }
+                }
+        
+        /* MESSAGE ARC-EN-CIEL */
+        .message-rainbow{
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            font-size:2.5em;
+            padding:30px 40px;
+            border-radius:15px;
+            text-align:center;
+            display:none;
+            z-index:100;
+            font-weight:bold;
+            animation:rainbowBg 0.8s linear infinite;
+            color:#111;
+            text-shadow:1px 1px 3px rgba(255,255,255,0.6);
+            min-width:300px;
+            max-width:80vw;
+        }
+        @keyframes rainbowBg{
+            0%{background:red;}
+            16%{background:orange;}
+            32%{background:yellow;}
+            48%{background:#00cc44;}
+            64%{background:#3399ff;}
+            80%{background:#8800ff;}
+            100%{background:red;}
+        }
+
+        /* TROLLS */
+        .cursor-crazy { cursor: none !important; }
+        .page-flip { animation: flipPage 5s ease forwards; transform-origin: center; }
+        @keyframes flipPage {
+            0%   { transform: rotate(0deg); }
+            20%  { transform: rotate(180deg); }
+            80%  { transform: rotate(180deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* ZOOM */
+        @keyframes zoomInOut {
+            0%,100%{ transform: scale(1); }
+            25%    { transform: scale(1.4); }
+            75%    { transform: scale(0.7); }
+        }
+        .page-zoom { animation: zoomInOut 1s ease-in-out 4; transform-origin: center; }
+
+        /* BLIZZARD INTENSE */
+        .mega-flake { position:fixed; pointer-events:none; z-index:200; color:white; animation:megaFall linear forwards; }
+        @keyframes megaFall {
+            0%  { opacity:1; transform:translate(0,0) rotate(0deg); }
+            100%{ opacity:0; transform:translate(-60px, 105vh) rotate(720deg); }
+        }
+
+        /* DINO GAME */
+        #dinoOverlay {
+            display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.85); z-index:500;
+            flex-direction:column; align-items:center; justify-content:center;
+        }
+        #dinoOverlay.active { display:flex; }
+        #dinoCanvas { background:#f7f7f7; border-radius:8px; }
+        #dinoClose { margin-top:12px; padding:8px 24px; background:#c0392b; color:white; border:none; border-radius:8px; font-size:1em; cursor:pointer; }
+
+        /* PIANO OVERLAY */
+        #pianoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #pianoOverlay.active{display:flex;}
+        .piano-title{color:#fde68a;font-size:1.8em;margin-bottom:20px;font-weight:bold;}
+        .piano-keys{display:flex;gap:4px;margin-bottom:20px;}
+        .pkey{width:52px;height:140px;border-radius:0 0 8px 8px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:0.75em;font-weight:bold;user-select:none;transition:filter 0.1s;}
+        .pkey.white{background:white;color:#333;border:2px solid #999;}
+        .pkey.black{background:#222;color:white;width:34px;height:90px;margin:0 -17px;z-index:2;border:2px solid #000;}
+        .pkey:active,.pkey.pressed{filter:brightness(0.7);}
+        .piano-hint{color:#aaa;font-size:0.9em;margin-bottom:10px;}
+        #pianoClose{padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+
+        /* IPHONE OVERLAY */
+        #iphoneOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #iphoneOverlay.active{display:flex;}
+        .iphone-box{background:white;color:#333;border-radius:20px;padding:40px;text-align:center;max-width:400px;box-shadow:0 0 40px #fff3;}
+        .iphone-box h2{font-size:2em;color:#c0392b;margin:0 0 10px;}
+        .iphone-box p{font-size:1.1em;margin:10px 0;}
+        .iphone-box .claim-btn{padding:14px 30px;background:#27ae60;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-box .refuse-btn{padding:14px 30px;background:#e74c3c;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-reveal{display:none;font-size:2em;margin-top:20px;}
+
+        /* WHERE'S WALDO OVERLAY */
+        #waldoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,10,0.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #waldoOverlay.active{display:flex;}
+        .waldo-title{color:#fde68a;font-size:1.6em;margin-bottom:10px;font-weight:bold;}
+        .waldo-subtitle{color:#aaa;font-size:1em;margin-bottom:15px;}
+        #waldoField{position:relative;width:700px;height:420px;background:linear-gradient(#012a4a,#020617);border-radius:12px;border:2px solid #f39c12;overflow:hidden;cursor:crosshair;}
+        #waldoClose{margin-top:14px;padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+        .waldo-decoy{position:absolute;font-size:28px;pointer-events:none;user-select:none;}
+        #waldoSanta{position:absolute;font-size:22px;cursor:pointer;user-select:none;transition:filter 0.2s;filter:brightness(0.4) blur(1px);}
+        #waldoSanta:hover{filter:brightness(1) blur(0);}
+        #waldoTimer{color:#7dd3fc;font-size:1.1em;margin-bottom:8px;}
+        #waldoWin{display:none;color:#fde68a;font-size:2em;text-align:center;margin-top:10px;}
+
+        /* ÉCRAN FISSURÉ */
+        #crackOverlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:400;display:none;}
+        #crackOverlay.active{display:block;}
+        #crackOverlay svg{width:100%;height:100%;}
+        @keyframes crackAppear{0%{opacity:0;}100%{opacity:1;}}
+        .crack-line{animation:crackAppear 0.3s ease forwards;}
+    </style>
+        </head>
+        <body>
+            <h1>Mr le fils Noel le Goat</h1>
+        </body>
+        </html>
+    `);
+}
+
+function createCalendar(){
+    calendrier.innerHTML="";
+    for(let i=1;i<=24;i++){
+        // Wrapper pour la perspective 3D
+        let wrapper = document.createElement("div");
+        wrapper.classList.add("case-wrapper");
+
+        let caseJour=document.createElement("div");
+        caseJour.classList.add("case");
+
+        // Face avant : chiffre
+        let front = document.createElement("div");
+        front.classList.add("case-front");
+        front.innerText = i;
+
+        // Face arrière : emoji cadeau
+        let back = document.createElement("div");
+        back.classList.add("case-back");
+        back.innerText = "🎁";
+
+        caseJour.appendChild(front);
+        caseJour.appendChild(back);
+
+        let ouverte=localStorage.getItem("jour"+i);
+        if(ouverte) caseJour.classList.add("ouverte");
+        
+        if(i > today && i !== 1) caseJour.classList.add("bloquee");
+
+        caseJour.onclick=function(e){
+            if(i > today && i !== 1){
+                showMessage("⏳ Tu dois attendre ce jour !");
+                return;
+            }
+
+            // Confettis
+            let rect = caseJour.getBoundingClientRect();
+            spawnConfetti(rect.left + rect.width/2, rect.top + rect.height/2);
+
+            caseJour.classList.add("ouverte");
+            localStorage.setItem("jour"+i,true);
+
+            if(i === 1) {
+                openGoatPage();
+            } else if(i === 2) {
+                showRainbowMessage(messages[i-1]);
+            } else if(i === 3) {
+                window.open("https://www.youtube.com/watch?v=xvFZjo5PgG0", "_blank");
+            } else if(i === 10) {
+                openPiano();
+            } else if(i === 11) {
+                openIphone();
+            } else if(i === 12) {
+                openWaldo();
+            } else if(i === 13) {
+                showMessage("🥊 Le Père Noël a regardé ta liste... il t'envoie un coussin pour que t'arrêtes de frapper les gens !");
+                setTimeout(() => crackScreen(), 1000);
+            } else if(i === 7) {
+                showMessage(messages[i-1]);
+                setTimeout(() => zoomPage(), 300);
+            } else if(i === 8) {
+                showMessage(messages[i-1]);
+                setTimeout(() => megaBlizzard(), 300);
+            } else if(i === 9) {
+                openDino();
+            } else if(i === 5) {
+                showMessage(messages[i-1]);
+                setTimeout(() => crazyCursor(), 500);
+            } else if(i === 6) {
+                showMessage(messages[i-1]);
+                setTimeout(() => flipPage(), 500);
+            } else if(i === 4) {
+                showMessage("💻 Site spécial pour ce hacker de Thibaut !");
+                const hackerWin = window.open("about:blank", "_blank");
+                if(hackerWin) {
+                    hackerWin.document.write(`<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><p style="color:#00ff00;font-family:monospace;font-size:2em;text-align:center;">💻 Un site pour ce hacker de Thibaut...<br><span id="c">5</span>s</p></body></html>`);
+                    hackerWin.document.close();
+                    let sec = 5;
+                    const iv = setInterval(() => {
+                        sec--;
+                        try { hackerWin.document.getElementById('c').innerText = sec; } catch(e){}
+                        if(sec <= 0) {
+                            clearInterval(iv);
+                            hackerWin.location.href = "https://pranx.com/hacker/simulateur/";
+                        }
+                    }, 1000);
+                }
+            } else {
+                showMessage(messages[i-1]);
+            }
+        }
+        wrapper.appendChild(caseJour);
+        calendrier.appendChild(wrapper);
+    }
+}
+createCalendar();
+
+
+function showRainbowMessage(msg){
+    let box = document.getElementById("rainbowBox");
+    box.innerText = msg;
+    box.style.display = "block";
+    setTimeout(() => { box.style.display = "none"; }, 4000);
+}
+
+
+/* TROLL : CURSEUR FOU */
+function crazyCursor() {
+    // Cacher TOUS les curseurs
+    const style = document.createElement('style');
+    style.id = 'crazy-style';
+    style.innerText = '* { cursor: none !important; }';
+    document.head.appendChild(style);
+
+    // Faux curseur visuel
+    let fakeCursor = document.createElement('div');
+    fakeCursor.style.cssText = 'position:fixed;width:14px;height:14px;background:white;border-radius:50%;pointer-events:none;z-index:99999;box-shadow:0 0 6px #fff;';
+    document.body.appendChild(fakeCursor);
+
+    // Position de départ au centre
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    let vx = 0, vy = 0;
+
+    let interval = setInterval(() => {
+        // Accélération aléatoire violente
+        vx += (Math.random() - 0.5) * 60;
+        vy += (Math.random() - 0.5) * 60;
+        // Limiter la vitesse max
+        vx = Math.max(-80, Math.min(80, vx));
+        vy = Math.max(-80, Math.min(80, vy));
+        x += vx;
+        y += vy;
+        // Rebond sur les bords
+        if(x < 0)   { x = 0;   vx *= -1; }
+        if(x > window.innerWidth - 14)  { x = window.innerWidth - 14;  vx *= -1; }
+        if(y < 0)   { y = 0;   vy *= -1; }
+        if(y > window.innerHeight - 14) { y = window.innerHeight - 14; vy *= -1; }
+        fakeCursor.style.left = x + 'px';
+        fakeCursor.style.top  = y + 'px';
+    }, 30);
+
+    setTimeout(() => {
+        clearInterval(interval);
+        fakeCursor.remove();
+        document.getElementById('crazy-style').remove();
+    }, 3000);
+}
+
+/* TROLL : PAGE RETOURNÉE */
+function flipPage() {
+    document.body.classList.add('page-flip');
+    setTimeout(() => {
+        document.body.classList.remove('page-flip');
+    }, 5000);
+}
+
+
+/* ZOOM PAGE */
+function zoomPage() {
+    document.body.classList.add('page-zoom');
+    setTimeout(() => document.body.classList.remove('page-zoom'), 4000);
+}
+
+/* BLIZZARD INTENSE */
+function megaBlizzard() {
+    let count = 0;
+    let iv = setInterval(() => {
+        for(let k=0;k<8;k++){
+            let f = document.createElement('div');
+            f.classList.add('mega-flake');
+            f.innerText = ['❄','❅','❆','*'][Math.floor(Math.random()*4)];
+            f.style.left = (Math.random() * window.innerWidth) + 'px';
+            f.style.top = '-20px';
+            f.style.fontSize = (14 + Math.random()*22) + 'px';
+            f.style.animationDuration = (1.5 + Math.random()*2) + 's';
+            document.body.appendChild(f);
+            setTimeout(() => f.remove(), 3500);
+        }
+        count++;
+        if(count > 50) clearInterval(iv);
+    }, 100);
+}
+
+/* DINO GAME */
+let dinoAnim;
+function openDino() {
+    document.getElementById('dinoOverlay').classList.add('active');
+    const canvas = document.getElementById('dinoCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 700, H = 200;
+    const groundY = 160;
+
+    let dino = { x:60, y:groundY, w:40, h:50, vy:0, jumping:false };
+    let obstacles = [];
+    let score = 0, speed = 4, frame = 0, alive = true;
+    let clouds = [{x:200,y:40},{x:500,y:60},{x:650,y:30}];
+
+    function jump() { if(!dino.jumping){ dino.vy = -13; dino.jumping = true; } }
+    document.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp') { e.preventDefault(); jump(); }});
+    canvas.addEventListener('click', jump);
+
+    function spawnObstacle() {
+        let h = 30 + Math.random()*40;
+        obstacles.push({x:W+20, y:groundY+dino.h-h, w:20, h:h});
+    }
+
+    function gameLoop() {
+        ctx.clearRect(0,0,W,H);
+
+        // Ciel
+        ctx.fillStyle = '#f7f7f7';
+        ctx.fillRect(0,0,W,H);
+
+        // Nuages
+        ctx.fillStyle = '#ddd';
+        clouds.forEach(c => {
+            ctx.beginPath();
+            ctx.ellipse(c.x, c.y, 40, 18, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(c.x+25, c.y-8, 28, 14, 0, 0, Math.PI*2);
+            ctx.fill();
+            c.x -= 0.8;
+            if(c.x < -60) c.x = W + 60;
+        });
+
+        // Sol
+        ctx.fillStyle = '#555';
+        ctx.fillRect(0, groundY+dino.h, W, 3);
+
+        // Score
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('Score: ' + score, W-140, 30);
+        ctx.fillText('Espace / Clic = sauter', 10, 25);
+
+        // Dino (bonhomme de neige simplifié)
+        ctx.fillStyle = '#c0392b';
+        ctx.font = '44px Arial';
+        ctx.fillText('🎅', dino.x - 4, dino.y + dino.h);
+
+        // Obstacles (cadeaux)
+        ctx.font = '32px Arial';
+        obstacles.forEach(o => {
+            ctx.fillText('🎁', o.x - 6, o.y + o.h);
+        });
+
+        if(!alive) {
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(0,0,W,H);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 32px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('💀 Game Over ! Score : ' + score, W/2, H/2-10);
+            ctx.font = '20px Arial';
+            ctx.fillText('Clique ou Espace pour rejouer', W/2, H/2+25);
+            ctx.textAlign = 'left';
+            canvas.onclick = () => { alive=true; obstacles=[]; score=0; speed=4; frame=0; dino.y=groundY; dino.vy=0; canvas.onclick=jump; gameLoop(); };
+            return;
+        }
+
+        // Physique dino
+        dino.vy += 0.7;
+        dino.y += dino.vy;
+        if(dino.y >= groundY) { dino.y = groundY; dino.vy = 0; dino.jumping = false; }
+
+        // Obstacles
+        frame++;
+        if(frame % Math.max(60, 120 - score/2) === 0) spawnObstacle();
+        obstacles = obstacles.filter(o => { o.x -= speed; return o.x > -40; });
+        if(frame % 300 === 0) { speed += 0.3; }
+
+        // Collision
+        obstacles.forEach(o => {
+            if(dino.x+10 < o.x+o.w && dino.x+dino.w-10 > o.x &&
+               dino.y+10 < o.y+o.h && dino.y+dino.h > o.y+10) {
+                alive = false;
+            }
+        });
+
+        score++;
+        dinoAnim = requestAnimationFrame(gameLoop);
+    }
+    gameLoop();
+}
+
+function closeDino() {
+    cancelAnimationFrame(dinoAnim);
+    document.getElementById('dinoOverlay').classList.remove('active');
+    const canvas = document.getElementById('dinoCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,700,200);
+}
+
+
+/* ============================================================
+   JOUR 10 - MINI PIANO DE NOËL
+   ============================================================ */
+const pianoNotes = [
+    {note:'Do',  key:'a', freq:261.63, type:'white'},
+    {note:'Ré',  key:'z', freq:293.66, type:'white'},
+    {note:'Mi',  key:'e', freq:329.63, type:'white'},
+    {note:'Fa',  key:'r', freq:349.23, type:'white'},
+    {note:'Sol', key:'t', freq:392.00, type:'white'},
+    {note:'La',  key:'y', freq:440.00, type:'white'},
+    {note:'Si',  key:'u', freq:493.88, type:'white'},
+    {note:'Do2', key:'i', freq:523.25, type:'white'},
+];
+let audioCtx = null;
+
+function playNote(freq) {
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+    osc.start(); osc.stop(audioCtx.currentTime + 1.2);
+}
+
+function openPiano() {
+    document.getElementById('pianoOverlay').classList.add('active');
+    const container = document.getElementById('pianoKeys');
+    container.innerHTML = '';
+    pianoNotes.forEach(n => {
+        const key = document.createElement('div');
+        key.classList.add('pkey', n.type);
+        key.innerHTML = n.note + '<br><small style="opacity:0.5">['+n.key+']</small>';
+        key.addEventListener('mousedown', () => { playNote(n.freq); key.classList.add('pressed'); });
+        key.addEventListener('mouseup', () => key.classList.remove('pressed'));
+        container.appendChild(key);
+    });
+    document.addEventListener('keydown', pianoKeyHandler);
+}
+
+function pianoKeyHandler(e) {
+    const n = pianoNotes.find(n => n.key === e.key);
+    if(n) {
+        playNote(n.freq);
+        const keys = document.querySelectorAll('.pkey');
+        const idx = pianoNotes.indexOf(n);
+        if(keys[idx]) { keys[idx].classList.add('pressed'); setTimeout(()=>keys[idx].classList.remove('pressed'),200); }
+    }
+}
+
+function closePiano() {
+    document.getElementById('pianoOverlay').classList.remove('active');
+    document.removeEventListener('keydown', pianoKeyHandler);
+}
+
+/* ============================================================
+   JOUR 11 - FAUX MESSAGE IPHONE
+   ============================================================ */
+function openIphone() {
+    document.getElementById('iphoneReveal').style.display = 'none';
+    document.getElementById('iphoneOverlay').classList.add('active');
+    // Compte à rebours 60s
+    let sec = 60;
+    const timer = document.querySelector('#iphoneOverlay .iphone-box p:nth-child(4)');
+    const iv = setInterval(() => {
+        sec--;
+        if(timer) timer.innerText = 'Offre valable dans les '+sec+' secondes. Ne fermez pas cette page !';
+        if(sec<=0) { clearInterval(iv); }
+    }, 1000);
+    document.getElementById('iphoneOverlay')._timer = iv;
+}
+
+function claimIphone() {
+    clearInterval(document.getElementById('iphoneOverlay')._timer);
+    const reveal = document.getElementById('iphoneReveal');
+    reveal.style.display = 'block';
+    // Cacher les boutons
+    document.querySelectorAll('.claim-btn, .refuse-btn').forEach(b => b.style.display='none');
+    setTimeout(() => {
+        document.getElementById('iphoneOverlay').classList.remove('active');
+        document.querySelectorAll('.claim-btn, .refuse-btn').forEach(b => b.style.display='inline-block');
+    }, 4000);
+}
+
+function refuseIphone() {
+    clearInterval(document.getElementById('iphoneOverlay')._timer);
+    document.getElementById('iphoneOverlay').classList.remove('active');
+}
+
+/* ============================================================
+   JOUR 12 - WHERE'S WALDO (Père Noël caché)
+   ============================================================ */
+let waldoTimerInt, waldoSeconds = 0;
+
+function openWaldo() {
+    document.getElementById('waldoOverlay').classList.add('active');
+    document.getElementById('waldoWin').style.display = 'none';
+    waldoSeconds = 0;
+    clearInterval(waldoTimerInt);
+    waldoTimerInt = setInterval(() => {
+        waldoSeconds++;
+        document.getElementById('waldoTimer').innerText = '⏱ ' + waldoSeconds + 's';
+    }, 1000);
+
+    const field = document.getElementById('waldoField');
+    field.innerHTML = '';
+
+    // Décoys : plein d'émojis de Noël similaires
+    const decoys = ['🎄','🦌','⭐','🎁','❄️','🍪','🔔','🕯️','🧦','🎶','⛄','🌟','🎀','🍬','🦊','🐻','🍫','🏔️','🌙','☃️'];
+    for(let i=0;i<55;i++){
+        let d = document.createElement('div');
+        d.classList.add('waldo-decoy');
+        d.innerText = decoys[Math.floor(Math.random()*decoys.length)];
+        d.style.left = (Math.random()*640+10)+'px';
+        d.style.top  = (Math.random()*370+10)+'px';
+        d.style.fontSize = (18+Math.random()*16)+'px';
+        d.style.opacity = 0.6+Math.random()*0.4;
+        field.appendChild(d);
+    }
+
+    // Le Père Noël caché (petit et sombre)
+    const santa = document.createElement('div');
+    santa.id = 'waldoSanta';
+    santa.innerText = '🎅';
+    santa.style.left = (50 + Math.random()*580)+'px';
+    santa.style.top  = (30 + Math.random()*350)+'px';
+    santa.style.fontSize = '20px';
+    santa.onclick = () => {
+        clearInterval(waldoTimerInt);
+        santa.style.filter = 'brightness(1) blur(0)';
+        santa.style.fontSize = '48px';
+        const win = document.getElementById('waldoWin');
+        win.innerText = '🎉 Trouvé en ' + waldoSeconds + ' secondes !';
+        win.style.display = 'block';
+    };
+    field.appendChild(santa);
+}
+
+function closeWaldo() {
+    clearInterval(waldoTimerInt);
+    document.getElementById('waldoOverlay').classList.remove('active');
+}
+
+
+/* ÉCRAN FISSURÉ */
+function crackScreen() {
+    const overlay = document.getElementById('crackOverlay');
+    overlay.classList.add('active');
+    // Petit tremblement au moment de l'impact
+    document.body.style.transition = 'transform 0.05s';
+    let shakes = 0;
+    const shakeIv = setInterval(() => {
+        const dx = (Math.random()-0.5)*10;
+        const dy = (Math.random()-0.5)*10;
+        document.body.style.transform = `translate(${dx}px,${dy}px)`;
+        shakes++;
+        if(shakes > 8) {
+            clearInterval(shakeIv);
+            document.body.style.transform = 'none';
+        }
+    }, 50);
+    // Les fissures restent visibles jusqu'à fermeture manuelle
+}
+
+function showMessage(msg){
+    messageBox.innerText=msg;
+    messageBox.style.display="block";
+    setTimeout(()=>{messageBox.style.display="none";},4000);
+}
+
+/* ADMIN */
+const adminConnus=["epstein","MrNoel","Thibaut","LeRoux"];
+let codesCorrects=[];
+let codesFaux=[];
+
+function checkAdmin(){
+    let code=document.getElementById("adminCode").value.trim();
+    if(adminConnus.includes(code)){
+        if(!codesCorrects.includes(code)) codesCorrects.push(code);
+
+        // ✅ Actions spéciales par code
+        if(code === "epstein"){
+            // Force today à 24 pour débloquer toutes les cases
+            today = 24;
+            createCalendar();
+            showMessage("🔓 Toutes les cases sont débloquées !");
+        }
+        else if(code === "MrNoel"){
+            // Reset le calendrier et remet today à la vraie date du jour
+            today = new Date().getDate();
+            localStorage.clear();
+            createCalendar();
+            showMessage("🔄 Calendrier réinitialisé !");
+        }
+        else if(code === "Thibaut"){
+            // Affiche un gros message "Le Père Noël arrive"
+            showMessage("🎅 LE PÈRE NOËL ARRIVE !!!");
+        }
+        else if(code === "LeRoux"){
+            // Ouvre une nouvelle fenêtre avec le message
+            const newWin = window.open("", "_blank");
+            newWin.document.write(`
+                <html>
+                <head>
+                    <title>LeRoux</title>
+                    <style>
+                        body {
+                            margin: 0;
+                            height: 100vh;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            background: #1a0000;
+                            font-family: 'Arial Black', sans-serif;
+                        }
+                        h1 {
+                            font-size: 60px;
+                            color: #ff6600;
+                            text-align: center;
+                            text-shadow: 0 0 20px #ff6600;
+                            padding: 40px;
+                        }
+                
+        /* MESSAGE ARC-EN-CIEL */
+        .message-rainbow{
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            font-size:2.5em;
+            padding:30px 40px;
+            border-radius:15px;
+            text-align:center;
+            display:none;
+            z-index:100;
+            font-weight:bold;
+            animation:rainbowBg 0.8s linear infinite;
+            color:#111;
+            text-shadow:1px 1px 3px rgba(255,255,255,0.6);
+            min-width:300px;
+            max-width:80vw;
+        }
+        @keyframes rainbowBg{
+            0%{background:red;}
+            16%{background:orange;}
+            32%{background:yellow;}
+            48%{background:#00cc44;}
+            64%{background:#3399ff;}
+            80%{background:#8800ff;}
+            100%{background:red;}
+        }
+
+        /* TROLLS */
+        .cursor-crazy { cursor: none !important; }
+        .page-flip { animation: flipPage 5s ease forwards; transform-origin: center; }
+        @keyframes flipPage {
+            0%   { transform: rotate(0deg); }
+            20%  { transform: rotate(180deg); }
+            80%  { transform: rotate(180deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* ZOOM */
+        @keyframes zoomInOut {
+            0%,100%{ transform: scale(1); }
+            25%    { transform: scale(1.4); }
+            75%    { transform: scale(0.7); }
+        }
+        .page-zoom { animation: zoomInOut 1s ease-in-out 4; transform-origin: center; }
+
+        /* BLIZZARD INTENSE */
+        .mega-flake { position:fixed; pointer-events:none; z-index:200; color:white; animation:megaFall linear forwards; }
+        @keyframes megaFall {
+            0%  { opacity:1; transform:translate(0,0) rotate(0deg); }
+            100%{ opacity:0; transform:translate(-60px, 105vh) rotate(720deg); }
+        }
+
+        /* DINO GAME */
+        #dinoOverlay {
+            display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.85); z-index:500;
+            flex-direction:column; align-items:center; justify-content:center;
+        }
+        #dinoOverlay.active { display:flex; }
+        #dinoCanvas { background:#f7f7f7; border-radius:8px; }
+        #dinoClose { margin-top:12px; padding:8px 24px; background:#c0392b; color:white; border:none; border-radius:8px; font-size:1em; cursor:pointer; }
+
+        /* PIANO OVERLAY */
+        #pianoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #pianoOverlay.active{display:flex;}
+        .piano-title{color:#fde68a;font-size:1.8em;margin-bottom:20px;font-weight:bold;}
+        .piano-keys{display:flex;gap:4px;margin-bottom:20px;}
+        .pkey{width:52px;height:140px;border-radius:0 0 8px 8px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:0.75em;font-weight:bold;user-select:none;transition:filter 0.1s;}
+        .pkey.white{background:white;color:#333;border:2px solid #999;}
+        .pkey.black{background:#222;color:white;width:34px;height:90px;margin:0 -17px;z-index:2;border:2px solid #000;}
+        .pkey:active,.pkey.pressed{filter:brightness(0.7);}
+        .piano-hint{color:#aaa;font-size:0.9em;margin-bottom:10px;}
+        #pianoClose{padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+
+        /* IPHONE OVERLAY */
+        #iphoneOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #iphoneOverlay.active{display:flex;}
+        .iphone-box{background:white;color:#333;border-radius:20px;padding:40px;text-align:center;max-width:400px;box-shadow:0 0 40px #fff3;}
+        .iphone-box h2{font-size:2em;color:#c0392b;margin:0 0 10px;}
+        .iphone-box p{font-size:1.1em;margin:10px 0;}
+        .iphone-box .claim-btn{padding:14px 30px;background:#27ae60;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-box .refuse-btn{padding:14px 30px;background:#e74c3c;color:white;border:none;border-radius:10px;font-size:1.2em;cursor:pointer;margin:15px 5px;}
+        .iphone-reveal{display:none;font-size:2em;margin-top:20px;}
+
+        /* WHERE'S WALDO OVERLAY */
+        #waldoOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,10,0.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+        #waldoOverlay.active{display:flex;}
+        .waldo-title{color:#fde68a;font-size:1.6em;margin-bottom:10px;font-weight:bold;}
+        .waldo-subtitle{color:#aaa;font-size:1em;margin-bottom:15px;}
+        #waldoField{position:relative;width:700px;height:420px;background:linear-gradient(#012a4a,#020617);border-radius:12px;border:2px solid #f39c12;overflow:hidden;cursor:crosshair;}
+        #waldoClose{margin-top:14px;padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;font-size:1em;cursor:pointer;}
+        .waldo-decoy{position:absolute;font-size:28px;pointer-events:none;user-select:none;}
+        #waldoSanta{position:absolute;font-size:22px;cursor:pointer;user-select:none;transition:filter 0.2s;filter:brightness(0.4) blur(1px);}
+        #waldoSanta:hover{filter:brightness(1) blur(0);}
+        #waldoTimer{color:#7dd3fc;font-size:1.1em;margin-bottom:8px;}
+        #waldoWin{display:none;color:#fde68a;font-size:2em;text-align:center;margin-top:10px;}
+
+        /* ÉCRAN FISSURÉ */
+        #crackOverlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:400;display:none;}
+        #crackOverlay.active{display:block;}
+        #crackOverlay svg{width:100%;height:100%;}
+        @keyframes crackAppear{0%{opacity:0;}100%{opacity:1;}}
+        .crack-line{animation:crackAppear 0.3s ease forwards;}
+    </style>
+                </head>
+                <body>
+                    <h1>🦊 Pour le dieu, il faut farmer de l'ego 🦊</h1>
+                </body>
+                </html>
+            `);
+        }
+
+    }else{
+        if(!codesFaux.includes(code)) codesFaux.push(code);
+    }
+    updateAdminList();
+    document.getElementById("adminCode").value="";
+}
+
+function updateAdminList(){
+    // ✅ Codes corrects
+    let list=document.getElementById("adminList");
+    list.innerHTML="";
+    codesCorrects.forEach(c=>{
+        let li=document.createElement("li");
+        li.innerText=c;
+        list.appendChild(li);
+    });
+
+    // ✅ CORRECTION : codes incorrects ajoutés dans "wrong" et non dans "list"
+    let wrong=document.getElementById("wrongList");
+    wrong.innerHTML="";
+    codesFaux.forEach(c=>{
+        let li=document.createElement("li");
+        li.innerText=c;
+        wrong.appendChild(li); // ✅ corrigé ici
+    });
+
+    let restants=adminConnus.filter(c=>!codesCorrects.includes(c)).length;
+    document.getElementById("codesRestants").innerText=restants;
+}
+updateAdminList();
+
+/* AI-JE ÉTÉ SAGE */
+function checkSage(){
+    let nom=document.getElementById("sageNom").value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+    let msg="";
+    if(nom.includes("etienne")){msg="🧑‍ Pour le dieu, il faut farmer de l'ego.";}
+    else if(nom.includes("enzo")){msg="🔥 Tu as mangé tes parents, donc va te faire cuire le uc avec le charbon que tu vas avoir.";}
+    else if(nom.includes("luan")){msg="😐 Si tu arrêtes de tabasser des pauvres autisto-cacasito, peut-être que je t'offrirai des points d'interaction.";}
+    else if(nom.includes("pierre")){msg="🐦 Tiens, un pigeon crevé pour passer l'hiver.";}
+    else if(nom.includes("eliott")){msg="🐻 La dernière fois que j'ai approché ta montagne, tu as essayé de choper mon traîneau, donc je vais donner des cadeaux qu'à l'ours.";}
+    else if(nom.includes("stan")){msg="✈️ Tiens, un aller simple pour retourner à Hawaï.";}
+    else if(nom.includes("thibaut")){msg="🎅 Quoi ? Le Père Noël demande des cadeaux maintenant ? Mais où va le monde ?";}
+    else{msg=Math.random()<0.5? "🎮 Bravo, tu auras une PS6.": "😬 Frérot, tu as vendu ton frère il y a trois jours.";}
+    document.getElementById("sageMessage").innerText=msg;
+}
+
+/* SECTIONS */
+function showSection(id){
+    document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+/* NEIGE */
+function createSnowflake(){
+    let snow=document.createElement("div");
+    snow.classList.add("snowflake");
+    snow.innerText="❄";
+    snow.style.left=Math.random()*window.innerWidth+"px";
+    snow.style.fontSize=(10+Math.random()*20)+"px";
+    snow.style.animationDuration=(5+Math.random()*10)+"s";
+    document.body.appendChild(snow);
+    setTimeout(()=>{snow.remove();},15000);
+}
+setInterval(createSnowflake,200);
+
+function resetAll() {
+    localStorage.clear();
+    location.reload();
+}
+
+
+
+/* ============================================================
+   MINI-JEUX
+   ============================================================ */
+
+/* ÉTOILES FILANTES */
+function createShootingStar(){
+    let star = document.createElement("canvas");
+    star.classList.add("etoile");
+    let length = 120 + Math.random() * 150;
+    star.width = length + 10;
+    star.height = 4;
+    let ctx = star.getContext("2d");
+    let grad = ctx.createLinearGradient(0, 2, length, 2);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(1, "rgba(255,255,255,1)");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(length, 2);
+    ctx.stroke();
+    // Point lumineux à la tête
+    let headGrad = ctx.createRadialGradient(length, 2, 0, length, 2, 4);
+    headGrad.addColorStop(0, "rgba(255,255,255,1)");
+    headGrad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(length, 2, 4, 0, Math.PI*2);
+    ctx.fill();
+
+    let startX = Math.random() * window.innerWidth * 0.8;
+    let startY = Math.random() * window.innerHeight * 0.35;
+    let angle = 25 + Math.random() * 20; // degrés
+    let distance = 300 + Math.random() * 300;
+    let duration = 1.2 + Math.random() * 1.2;
+    let rad = angle * Math.PI / 180;
+    let endX = startX + Math.cos(rad) * distance;
+    let endY = startY + Math.sin(rad) * distance;
+
+    star.style.left = startX + "px";
+    star.style.top = startY + "px";
+    star.style.transform = `rotate(${angle}deg)`;
+    star.style.animationDuration = duration + "s";
+
+    // Animation JS manuelle pour le déplacement
+    let startTime = null;
+    function animate(ts){
+        if(!startTime) startTime = ts;
+        let progress = Math.min((ts - startTime) / (duration * 1000), 1);
+        star.style.left = (startX + (endX - startX) * progress) + "px";
+        star.style.top = (startY + (endY - startY) * progress) + "px";
+        if(progress < 1) requestAnimationFrame(animate);
+        else star.remove();
+    }
+    requestAnimationFrame(animate);
+    document.body.appendChild(star);
+    setTimeout(() => { if(star.parentNode) star.remove(); }, (duration + 0.5) * 1000);
+}
+function scheduleShootingStar(){
+    createShootingStar();
+    setTimeout(scheduleShootingStar, 3000 + Math.random() * 4000);
+}
+// Lancer 2 étoiles dès le début
+setTimeout(createShootingStar, 1000);
+setTimeout(createShootingStar, 2500);
+scheduleShootingStar();
+
+/* BLIZZARD */
+function createBlizzard(){
+    let flake = document.createElement("div");
+    flake.classList.add("blizzard");
+    flake.innerText = Math.random() > 0.5 ? "·" : "•";
+    flake.style.left = (Math.random() * (window.innerWidth + 100)) + "px";
+    flake.style.fontSize = (4 + Math.random() * 8) + "px";
+    flake.style.animationDuration = (2 + Math.random() * 4) + "s";
+    document.body.appendChild(flake);
+    setTimeout(() => flake.remove(), 6000);
+}
+setInterval(createBlizzard, 50);
+
+/* CONFETTIS À L'OUVERTURE D'UNE CASE */
+function spawnConfetti(x, y){
+    const emojis = ["🎁","⭐","❄️","🎄","✨","🎅"];
+    for(let i = 0; i < 8; i++){
+        let c = document.createElement("div");
+        c.classList.add("confetti");
+        c.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+        c.style.left = (x - 30 + Math.random() * 60) + "px";
+        c.style.top = (y - 20) + "px";
+        c.style.animationDuration = (0.8 + Math.random() * 0.8) + "s";
+        c.style.animationDelay = (Math.random() * 0.3) + "s";
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 1500);
+    }
+}
+
+
+
+/* CIEL ÉTOILÉ */
+(function createStarField(){
+    const count = 80;
+    for(let i = 0; i < count; i++){
+        let star = document.createElement("div");
+        star.classList.add("star-bg");
+        let size = 1 + Math.random() * 2.5;
+        star.style.width = size + "px";
+        star.style.height = size + "px";
+        star.style.left = (Math.random() * 100) + "vw";
+        star.style.top = (Math.random() * 65) + "vh"; // surtout en haut
+        let duration = 2 + Math.random() * 4;
+        let delay = Math.random() * 5;
+        star.style.animationDuration = duration + "s";
+        star.style.animationDelay = "-" + delay + "s";
+        document.body.appendChild(star);
+    }
+})();
+
+/* GROS NUAGES LENTS */
+function createBigCloud(){
+    let nuage = document.createElement("div");
+    nuage.classList.add("gros-nuage");
+    let scale = 0.8 + Math.random() * 0.8;
+    let w = Math.round(300 * scale);
+    let h = Math.round(100 * scale);
+    let top = -2 + Math.random() * 18; // tout en haut de l'écran
+    let duration = 60 + Math.random() * 60; // très lent : 60 à 120 secondes
+    nuage.style.top = top + "vh";
+    nuage.style.animationDuration = duration + "s";
+    nuage.innerHTML = `
+        <svg width="${w}" height="${h}" viewBox="0 0 300 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="150" cy="80" rx="140" ry="30" fill="white"/>
+            <ellipse cx="100" cy="65" rx="70" ry="45" fill="white"/>
+            <ellipse cx="180" cy="58" rx="75" ry="50" fill="white"/>
+            <ellipse cx="130" cy="45" rx="60" ry="42" fill="white"/>
+            <ellipse cx="210" cy="50" rx="55" ry="40" fill="white"/>
+            <ellipse cx="80"  cy="55" rx="50" ry="38" fill="white"/>
+        </svg>`;
+    document.body.appendChild(nuage);
+    setTimeout(() => nuage.remove(), (duration + 2) * 1000);
+}
+// Lancer 4 gros nuages dès le départ à des positions variées
+for(let i = 0; i < 4; i++){
+    setTimeout(createBigCloud, i * 8000);
+}
+setInterval(createBigCloud, 20000);
+
+/* NUAGES */
+function createCloud(){
+    let nuage = document.createElement("div");
+    nuage.classList.add("nuage");
+    let scale = 0.6 + Math.random() * 1.4;
+    let w = Math.round(200 * scale);
+    let h = Math.round(80 * scale);
+    let top = Math.random() * 60;
+    let duration = 25 + Math.random() * 40;
+    nuage.style.top = top + "vh";
+    nuage.style.animationDuration = duration + "s";
+    nuage.innerHTML = `
+        <svg width="${w}" height="${h}" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="100" cy="60" rx="90" ry="25" fill="white"/>
+            <ellipse cx="70"  cy="48" rx="45" ry="30" fill="white"/>
+            <ellipse cx="120" cy="44" rx="40" ry="32" fill="white"/>
+            <ellipse cx="95"  cy="36" rx="35" ry="28" fill="white"/>
+        </svg>`;
+    document.body.appendChild(nuage);
+    setTimeout(() => { nuage.remove(); }, (duration + 2) * 1000);
+}
+for(let i = 0; i < 5; i++){ setTimeout(createCloud, i * 3000); }
+setInterval(createCloud, 8000);
+</script>
+</body>
+</html>
